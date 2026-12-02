@@ -6,7 +6,8 @@
 // Каналы:
 //   1. Formspree  — всегда (бэкап на почту, работает сразу).
 //   2. Telegram   — если задан process.env.TELEGRAM_BOT_TOKEN.
-//   3. AmoCRM     — если задан process.env.AMOCRM_ACCESS_TOKEN.
+//   3. AmoCRM     — если задан process.env.AMOCRM_ACCESS_TOKEN
+//                   (адрес — process.env.AMOCRM_DOMAIN, по умолчанию printwell.amocrm.ru).
 // Каждый канал изолирован в своём try/catch: падение одного не роняет остальные.
 // Возвращает { ok: true } если хотя бы Formspree отработал.
 //
@@ -14,7 +15,10 @@
 
 const FORMSPREE_URL = 'https://formspree.io/f/xojzkovb';
 const TELEGRAM_CHAT_IDS = ['1729913765', '7747638712', '8605564470'];
-const AMOCRM_DOMAIN = 'gulom1071.amocrm.ru';
+// Адрес аккаунта amoCRM. 01.12.2026 аккаунт переименовали gulom1071 → printwell:
+// старый адрес отвечает 401 «Account not found». Можно переопределить в Vercel (AMOCRM_DOMAIN).
+const AMOCRM_DOMAIN = (process.env.AMOCRM_DOMAIN || 'printwell.amocrm.ru')
+  .trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
 
 export async function saveLead({ name, phone, email, product, comment, source } = {}) {
   const lead = {
