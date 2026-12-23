@@ -213,8 +213,8 @@ def fin(S,kind,u):
     S['cam'].location=(6,-10.5,24); aim(S['cam'],(6,8.4,0)); S['cam'].data.lens=60
 if __name__=='__main__' and sys.argv[1]=='fin':
     res,smp,out,n=int(sys.argv[2]),int(sys.argv[3]),f'{HERE}/{sys.argv[4]}',int(sys.argv[5]); S=build(); sc=bpy.context.scene; sc.render.resolution_x=res; sc.render.resolution_y=int(res*.8); sc.cycles.samples=smp
-    for kind in('foil','emb','uv','all'):
-        for i in range(n):
+    for i in sorted(range(n),key=lambda i:abs(i-n//2)):
+        for kind in('foil','emb','uv','all'):
             p=f'{out}/{kind}-{i}.png'
             if os.path.exists(p): continue
             fin(S,kind,.62*(-1+2*i/(n-1))); sc.render.filepath=p; bpy.ops.render.render(write_still=True); print('FRAME',kind,i,flush=True)

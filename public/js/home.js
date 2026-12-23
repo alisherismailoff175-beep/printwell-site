@@ -148,7 +148,7 @@
       finLoad(finKind);
       var r = finImg.getBoundingClientRect();
       var i = Math.max(0, Math.min(8, Math.floor((e.clientX - r.left) / r.width * 9)));
-      if (i !== finLight && finCache[finKind][i].complete) { finLight = i; finShow(); }
+      if (i !== finLight && finCache[finKind][i].naturalWidth) { finLight = i; finShow(); }
     };
     finImg.addEventListener('pointerenter', finMove);
     finImg.addEventListener('pointermove', finMove);
