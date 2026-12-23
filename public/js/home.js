@@ -202,13 +202,26 @@
 
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var nav = navigator;
-  var weak = (nav.deviceMemory && nav.deviceMemory <= 2) ||
+  var phone = window.matchMedia && matchMedia('(pointer: coarse)').matches; // «слабым» считаем только телефон или планшет
+  var weak = phone && ((nav.deviceMemory && nav.deviceMemory <= 2) ||
              (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2) ||
-             (nav.connection && nav.connection.saveData);
+             (nav.connection && nav.connection.saveData));
   var can3d = window.CSS && CSS.supports && CSS.supports('transform-style', 'preserve-3d') && CSS.supports('mix-blend-mode', 'multiply');
   var forced = params.get('story');
-  var live = !!(gsap && ST && can3d && forced !== 'static' && (forced === 'live' || (!reduce && !weak)));
-  if (!live) return;
+  var able = !!(gsap && ST && can3d);
+  var play = document.getElementById('story-play');
+  if (able && forced !== 'static' && (forced === 'live' || (!reduce && !weak))) startScene();
+  else if (able) {
+    // Картинка вместо анимации, но посетитель может включить её сам.
+    play.hidden = false;
+    play.addEventListener('click', function () {
+      play.hidden = true;
+      startScene();
+      window.scrollTo(0, 0);
+    });
+  }
+
+  function startScene() {
 
   // Оформление коробки одно на весь лист; в каждой грани — «окно» на свой участок.
   var tpl = document.getElementById('art-tpl');
@@ -253,6 +266,7 @@
 
   var tl = gsap.timeline({
     defaults: { ease: 'none' },
+    onUpdate: function () { sync(tl); }, // у самой анимации: она догоняет прокрутку с задержкой
     scrollTrigger: {
       trigger: story,
       start: function () { return 'top ' + document.querySelector('.hd').offsetHeight; },
@@ -260,8 +274,7 @@
       pin: story.querySelector('.story__pin'),
       scrub: 0.6,
       anticipatePin: 1,
-      invalidateOnRefresh: true,
-      onUpdate: function () { sync(tl); }
+      invalidateOnRefresh: true
     }
   });
 
@@ -304,5 +317,6 @@
   window.addEventListener('load', function () { ST.refresh(); });
   if (window.MutationObserver) {
     new MutationObserver(function () { ST.refresh(); }).observe(root, { attributes: true, attributeFilter: ['lang'] });
+  }
   }
 })();

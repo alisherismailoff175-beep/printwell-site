@@ -88,6 +88,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .story__stage{position:relative;min-width:0}
 .story__stage::before{content:"";position:absolute;inset:-8% -6%;background:var(--stage);pointer-events:none}
 .story__still{position:relative;width:min(100%,560px);margin:0 auto}
+.story__play{position:relative;display:block;margin:8px auto 0;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:var(--btn-r);background:none;font-weight:600;cursor:pointer}
+.story__play:hover{border-color:var(--acc);color:var(--acc)}
 .rail,.caps,.story__hint,.scene{display:none}
 
 /* --- режим прокрутки --- */
