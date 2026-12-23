@@ -1,6 +1,6 @@
 /* ============================================================================
    PrintWell — главная 2026: меню, фильтр работ, форма расчёта и сцена
-   «От листа до коробки» (кадры 3D-рендера + GSAP ScrollTrigger, файлы лежат в js/vendor/, без CDN).
+   «От листа до коробки» (3D-коробка из js/box3d.js + GSAP ScrollTrigger из js/vendor/, без CDN).
 
    Переводы здесь не хранятся: все тексты в словаре I18N в js/redesign.js
    (ключи hm.*), он же переключает язык. Сообщения формы читаются из скрытых
@@ -117,42 +117,76 @@
     goToForm('box', 'коробка с фольгой и тиснением, как на главной');
   });
 
-  /* ----- блок «Отделка»: 3D-рендеры, на каждый вид 9 положений света ----- */
-  var finImg = document.getElementById('fin-img');
-  var finTabs = document.getElementById('fin-tabs');
-  var finKind = 'foil', finLight = 4, finCache = {};
-  function finSrc(k, i) { return './img/finish/' + k + '-' + i + '.webp'; }
-  function finLoad(k) { // заранее загружаем все положения света выбранного вида
-    if (finCache[k]) return;
-    finCache[k] = [];
-    for (var i = 0; i < 9; i++) { var im = new Image(); im.src = finSrc(k, i); finCache[k].push(im); }
+  /* ----- холст с 3D-коробкой: подбирает чёткость под видеокарту -----
+     В движении держим плавность (если не успеваем — снижаем разрешение),
+     в покое дорисовываем кадр в полной чёткости. */
+  function board(canvas, paint) {
+    var full = Math.min(window.devicePixelRatio || 1, 2), low = full, last = 0, slow = 0, timer = 0;
+    var api = {
+      box: null,
+      size: function (q) {
+        var w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+        q = Math.min(q, Math.sqrt(6e6 / (w * h)));
+        w = Math.round(w * q); h = Math.round(h * q);
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      },
+      move: function () {
+        var now = performance.now(), dt = now - last; last = now;
+        if (dt < 200) { slow = slow * 0.85 + dt * 0.15; if (slow > 23 && low > 0.7) { low = Math.max(0.7, low * 0.82); slow = 14; } }
+        api.size(low); paint();
+        clearTimeout(timer); if (low < full) timer = setTimeout(api.rest, 220);
+      },
+      rest: function () { api.size(full); paint(); last = 0; }
+    };
+    return api;
   }
-  function finShow() { finImg.src = finSrc(finKind, finLight); }
+  var box3d = window.PWBox && window.PW_MESH;
+
+  /* ----- блок «Отделка»: живая коробка, свет и поворот идут за курсором ----- */
+  var finFig = document.getElementById('fin-stage');
+  var finImg = document.getElementById('fin-img');
+  var finCanvas = document.getElementById('fin-canvas');
+  var finTabs = document.getElementById('fin-tabs');
+  var finKind = 'foil', finBoard = null, finDraw = null;
   finTabs.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     press(finTabs, b);
     finKind = b.getAttribute('data-fin');
-    finShow();
-    if (finMoves) finLoad(finKind);
+    finImg.src = './img/finish/' + finKind + '.webp';
+    if (finDraw) finDraw();
     document.querySelectorAll('[data-fin-d]').forEach(function (p) { p.hidden = p.getAttribute('data-fin-d') !== finKind; });
   });
   document.getElementById('fin-want').addEventListener('click', function () {
     var b = finTabs.querySelector('[aria-pressed="true"]');
     goToForm('', 'отделка — ' + b.getAttribute('data-ru'));
   });
-  // Свет идёт за курсором (на телефоне — за пальцем), если не просили «уменьшить движение».
-  var finMoves = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  if (finMoves) {
-    document.getElementById('finish').classList.add('fin--live');
-    var finMove = function (e) {
-      finLoad(finKind);
-      var r = finImg.getBoundingClientRect();
-      var i = Math.max(0, Math.min(8, Math.floor((e.clientX - r.left) / r.width * 9)));
-      if (i !== finLight && finCache[finKind][i].naturalWidth) { finLight = i; finShow(); }
+  function startFinish() {
+    var pos = { l: 0, t: 0 }, aim = null, seen = false, busy = false, t0 = performance.now();
+    var bd = finBoard = board(finCanvas, function () { bd.box.show(finKind, pos.l, pos.t); });
+    bd.box = window.PWBox(finCanvas, { small: window.innerWidth <= 900 });
+    if (!bd.box) return;
+    function tick() {
+      if (!seen) { busy = false; return; }
+      var t = (performance.now() - t0) / 1000;
+      var g = aim || { l: Math.sin(t * 0.7) * 0.75, t: Math.sin(t * 0.7 + 0.6) * 0.55 }; // сам покачивается, пока не трогают
+      pos.l += (g.l - pos.l) * 0.09; pos.t += (g.t - pos.t) * 0.09;
+      bd.move();
+      requestAnimationFrame(tick);
+    }
+    bd.box.ready.then(function () {
+      finDraw = function () { if (!busy) bd.rest(); };
+      bd.rest(); finFig.classList.add('is-3d');
+      document.getElementById('finish').classList.add('fin--live');
+      new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; if (seen && !busy) { busy = true; tick(); } }).observe(finCanvas);
+    }, function () {});
+    var follow = function (e) {
+      var r = finCanvas.getBoundingClientRect(), x = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1));
+      aim = { l: x, t: x };
     };
-    finImg.addEventListener('pointerenter', finMove);
-    finImg.addEventListener('pointermove', finMove);
-    finImg.addEventListener('pointerleave', function () { finLight = 4; finShow(); });
+    var free = function () { aim = null; };
+    finCanvas.addEventListener('pointermove', follow); finCanvas.addEventListener('pointerdown', follow);
+    finCanvas.addEventListener('pointerleave', free); finCanvas.addEventListener('pointercancel', free);
+    finCanvas.addEventListener('webglcontextlost', function () { seen = false; finFig.classList.remove('is-3d'); });
   }
 
   function fail(el, id) {
@@ -205,89 +239,80 @@
              (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2) ||
              (nav.connection && nav.connection.saveData));
   var forced = params.get('story');
-  var able = !!(gsap && ST && scene.getContext);
+  var able = !!(gsap && ST && box3d && window.WebGL2RenderingContext);
   var play = document.getElementById('story-play');
-  if (able && forced !== 'static' && (forced === 'live' || (!reduce && !weak))) startScene();
+  var live = able && forced !== 'static' && (forced === 'live' || (!reduce && !weak));
+  if (live) startScene();
   else if (able) {
     // Картинка вместо анимации, но посетитель может включить её сам.
     play.hidden = false;
     play.addEventListener('click', function () {
       play.hidden = true;
-      startScene();
-      window.scrollTo(0, 0);
+      if (startScene()) window.scrollTo(0, 0);
     });
+  }
+  // Второй 3D-холст готовим, только когда посетитель подходит к блоку «Отделка».
+  if (live && window.IntersectionObserver) {
+    var near = new IntersectionObserver(function (es) {
+      if (es.some(function (e) { return e.isIntersecting; })) { near.disconnect(); startFinish(); }
+    }, { rootMargin: '60% 0px' });
+    near.observe(finFig);
   }
 
   function startScene() {
+  var stageEl = story.querySelector('.story__stage');
+  var pin = story.querySelector('.story__pin');
+  var head = { p: 0 };       // доля прокрутки 0…1
+  var f = 0;                 // место в истории, 0…119 (см. js/box3d.js)
+  // Печать идёт быстрее, отделка и сборка — медленнее: там есть на что смотреть.
+  var pace = window.PWBox.curve([0, 0.2, 0.46, 0.68, 1], [0, 38, 60, 86, 119], true);
+  var loaded = false, asked = false;
+
+  var bd = board(scene, function () { bd.box.draw(f); });
+  bd.box = window.PWBox(scene, { small: window.innerWidth <= 900 });
+  if (!bd.box) return false;
   gsap.registerPlugin(ST);
   ST.config({ ignoreMobileResize: true });
   story.classList.add('story--live');
 
-  // Кадры 3D-рендера: img/story/d — 120 шт. для компьютера, img/story/m — 60 шт. поменьше для телефона.
-  var small = window.innerWidth <= 900;
-  var COUNT = small ? 60 : 120;
-  var dir = './img/story/' + (small ? 'm/' : 'd/');
-  if (small) { scene.width = 720; scene.height = 576; }
-  var ctx = scene.getContext('2d');
-  var frames = [];
-  var head = { f: 0 };       // текущее место в анимации, 0…COUNT-1
-  var drawn = '';
-
-  function nearest(i) {      // ближайший уже загруженный кадр
-    for (var d = 0; d < COUNT; d++) {
-      if (frames[i - d]) return i - d;
-      if (frames[i + d]) return i + d;
+  function place() { // холст во весь экран, коробка — в правой части (на телефоне под заголовком)
+    var p = pin.getBoundingClientRect(), s = stageEl.getBoundingClientRect();
+    if (window.innerWidth <= 900) {
+      var pad = s.height * 0.08;
+      scene.style.top = (s.top - p.top - pad) + 'px'; scene.style.height = (s.height + pad * 2) + 'px';
+      bd.box.setFocus(0, 0, 1);
+    } else {
+      scene.style.top = ''; scene.style.height = '';
+      bd.box.setFocus((s.left + s.width / 2 - p.left) / p.width * 2 - 1, 1 - (s.top + s.height / 2 - p.top) / p.height * 2, s.width / p.width);
     }
-    return -1;
+    if (loaded) bd.rest();
   }
-  function draw() {
-    var a = Math.floor(head.f), mix = head.f - a;
-    var i = nearest(a); if (i < 0) return;
-    var next = i === a && frames[a + 1] && mix > 0.04 ? Math.round(mix * 10) / 10 : 0;
-    var key = i + ':' + next; if (key === drawn) return;
-    drawn = key;
-    ctx.globalAlpha = 1; ctx.drawImage(frames[i], 0, 0, scene.width, scene.height);
-    if (next) { ctx.globalAlpha = next; ctx.drawImage(frames[a + 1], 0, 0, scene.width, scene.height); }
+  function draw() { // не чаще одного раза за кадр экрана
+    if (asked || !loaded) return; asked = true;
+    requestAnimationFrame(function () { asked = false; bd.move(); });
   }
-  function load(i) {
-    return new Promise(function (ok) {
-      var im = new Image();
-      im.onload = function () {
-        var ready = function () { frames[i] = im; drawn = ''; draw(); ok(); };
-        if (im.decode) im.decode().then(ready, ready); else ready();
-      };
-      im.onerror = ok;
-      im.src = dir + ('00' + i).slice(-3) + '.webp';
-    });
-  }
-  // Сначала первый кадр, затем каждый 16-й, 8-й… — прокрутка работает сразу, плавность добавляется по ходу.
-  var order = [], seen = {};
-  [16, 8, 4, 2, 1].forEach(function (step) {
-    for (var i = 0; i < COUNT; i += step) if (!seen[i]) { seen[i] = 1; order.push(i); }
-  });
-  load(order.shift()).then(function () {
-    var worker = function () { var i = order.shift(); return i === undefined ? null : load(i).then(worker); };
-    for (var n = 0; n < 6; n++) worker();
-  });
+  bd.box.ready.then(function () { loaded = true; place(); scene.classList.add('is-in'); }, function () { story.classList.add('story--flat'); });
+  scene.addEventListener('webglcontextlost', function () { story.classList.add('story--flat'); });
+  window.addEventListener('resize', place);
 
   var rail = story.querySelectorAll('.rail li');
   var caps = story.querySelectorAll('.cap');
   var stage = 0;
-  var K = (COUNT - 1) / 119;                       // хронометраж задан по 120 кадрам
-  var MARKS = [6 * K, 37 * K, 60 * K, 80 * K];     // печать, отделка, вырубка, коробка
-  var END = 111 * K;
+  var MARKS = [6, 37, 60, 80];     // печать, отделка, вырубка, коробка
+  var END = 111;
 
   function sync() {
+    f = pace(head.p);
     draw();
     var s = 0;
-    for (var i = 0; i < MARKS.length; i++) if (head.f >= MARKS[i]) s = i + 1;
+    for (var i = 0; i < MARKS.length; i++) if (f >= MARKS[i]) s = i + 1;
     if (s !== stage) {
       stage = s;
       rail.forEach(function (li, i) { li.classList.toggle('is-on', i === s); });
       caps.forEach(function (c, i) { c.classList.toggle('is-on', i === s); });
     }
-    story.classList.toggle('is-end', head.f >= END);
-    story.classList.toggle('is-moving', head.f > 1);
+    story.classList.toggle('is-end', f >= END);
+    story.classList.toggle('is-moving', f > 1);
   }
 
   var tl = gsap.timeline({
@@ -296,13 +321,13 @@
       trigger: story,
       start: function () { return 'top ' + document.querySelector('.hd').offsetHeight; },
       end: '+=520%',
-      pin: story.querySelector('.story__pin'),
-      scrub: 0.5,
+      pin: pin,
+      scrub: 1,
       anticipatePin: 1,
       invalidateOnRefresh: true
     }
   });
-  tl.to(head, { f: COUNT - 1, duration: 1, ease: 'none' }).to({}, { duration: 0.06 });
+  tl.to(head, { p: 1, duration: 1, ease: 'none' }).to({}, { duration: 0.06 });
   sync();
 
   // Высота страницы меняется после загрузки шрифтов/картинок и при смене языка.
@@ -310,5 +335,6 @@
   if (window.MutationObserver) {
     new MutationObserver(function () { ST.refresh(); }).observe(root, { attributes: true, attributeFilter: ['lang'] });
   }
+  return true;
   }
 })();

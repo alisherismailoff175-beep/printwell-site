@@ -113,6 +113,7 @@
          привязанную к прокрутке (GSAP ScrollTrigger). -->
     <section class="story" id="story" aria-labelledby="st-h">
       <div class="story__pin">
+        <canvas class="scene" id="scene" aria-hidden="true"></canvas>
         <div class="in story__in">
           <div class="story__copy">
             <h1 id="st-h" data-i18n="hm.st.title">От листа до коробки</h1>
@@ -137,8 +138,7 @@
           </div>
 
           <div class="story__stage">
-            <img class="story__still" src="./img/story/box.webp" width="1040" height="832" alt="Готовая коробка PrintWell с фольгированным логотипом" data-i18n-attr="alt:hm.st.alt" fetchpriority="high">
-            <canvas class="scene" id="scene" width="1040" height="832" aria-hidden="true"></canvas>
+            <img class="story__still" src="./img/story/box.webp" width="2080" height="1664" alt="Готовая коробка PrintWell с фольгированным логотипом" data-i18n-attr="alt:hm.st.alt" fetchpriority="high">
             <button class="story__play" id="story-play" type="button" hidden data-i18n="hm.st.play">Показать анимацию</button>
           </div>
         </div>
@@ -177,10 +177,10 @@
             <p data-fin-d="all" hidden data-i18n="hm.fin.d4">Отделки сочетаются: фольга, тиснение и лак на одном изделии.</p>
           </div>
           <button class="btn fin__want" id="fin-want" type="button" data-i18n="hm.fin.want">Хочу такую отделку</button>
-          <p class="fin__hint" data-i18n="hm.fin.hint">Поводите курсором по образцу — свет движется за ним.</p>
+          <p class="fin__hint" data-i18n="hm.fin.hint">Поводите курсором по коробке: она поворачивается, а свет движется.</p>
         </div>
         <figure class="fin__stage" id="fin-stage">
-          <img class="fin__img" id="fin-img" src="./img/finish/foil-4.webp" width="880" height="704" alt="Образец отделки крупным планом: логотип PrintWell на синем картоне" data-i18n-attr="alt:hm.fin.alt" loading="lazy" draggable="false">
+          <div class="fin__view"><img class="fin__img" id="fin-img" src="./img/finish/foil.webp" width="1600" height="1280" alt="Образец отделки крупным планом: логотип PrintWell на синем картоне" data-i18n-attr="alt:hm.fin.alt" loading="lazy" draggable="false"><canvas class="fin__canvas" id="fin-canvas" aria-hidden="true"></canvas></div>
           <figcaption data-i18n="hm.fin.note">3D-визуализация отделки</figcaption>
         </figure>
       </div>
@@ -342,6 +342,8 @@
   <script src="./js/vendor/gsap.min.js" defer></script>
   <script src="./js/vendor/ScrollTrigger.min.js" defer></script>
   <script src="./js/redesign.js" defer></script>
+  <script src="./js/box-mesh.js" defer></script>
+  <script src="./js/box3d.js" defer></script>
   <script src="./js/home.js" defer></script>
   <script src="./js/chat-widget.js" defer></script>
 </body>
