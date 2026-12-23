@@ -148,6 +148,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   .story--live .story__hint{left:var(--gut);right:var(--gut);justify-content:flex-start;bottom:96px}
   .story:not(.story--live) .story__btns .btn{width:100%}
 }
+@media (max-width:900px) and (max-height:790px){.story--live.is-end .cap p{display:none}}
 @media (max-width:900px) and (max-height:700px){.story--live .caps p{display:none}.story--live .caps{min-height:3em}}
 
 /* ---------- clients ---------- */

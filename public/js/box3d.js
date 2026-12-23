@@ -300,9 +300,10 @@
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       if (!w) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
-      if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, small ? 4 : 8);
+      if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, fine ? 8 : 4);
     }
-    var TS = small ? 2048 : 4096, SM = small ? 1024 : 2048;
+    var fine = !small || (window.devicePixelRatio || 1) > 2.5; // чёткие маски — компьютерам и телефонам с плотным экраном
+    var TS = !small ? 4096 : fine ? 3072 : 2048, SM = small ? 1024 : 2048;
     tex(3, paper(), 256, 256);
     // карта теней
     var smap = gl.createTexture(), fb = gl.createFramebuffer(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, smap);
@@ -312,7 +313,7 @@
 
     function pic(name) { return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = PWBox.src(name); }); }
     var loaded = false;
-    var ready = Promise.all([pic(small ? 'foil-s' : 'foil'), pic('emb')]).then(function (r) {
+    var ready = Promise.all([pic(fine ? 'foil' : 'foil-s'), pic('emb')]).then(function (r) {
       tex(0, r[0]); tex(1, varnish(TS)); tex(2, r[1]); loaded = true;
     });
 
@@ -380,6 +381,7 @@
         for (var i = 0; i < blank.n; i++) if (v[i * 2] > -0.01 && v[i * 2] < W + 0.01 && v[i * 2 + 1] > -0.01 && v[i * 2 + 1] < H + 0.01) { var y = blank.top[i * 3 + 1], zz = blank.top[i * 3 + 2]; y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, zz); z1 = Math.max(z1, zz); }
         k[3] = mix(k[3], W / 2 + dx + 0.9, m); k[4] = mix(k[4], (y0 + y1) / 2 + 1, m); k[5] = mix(k[5], (z0 + z1) / 2 + 0.2, m);
       }
+      if (small) k[6] *= 1 + 0.22 * ez(f, 88, 112); // на телефоне готовую коробку показываем крупнее
       var kx = -38 + 30 * ez(f, 41, 60) - 30 * ez(f, 60, 73) + 14 * ez(f, 103, 119), g = ez(f, 82, 106);
       var de = 30 * (1 - ez(f, 60, 69)) + 26 * ez(f, 71, 79);
       // крупный план уходит под текст слева — там он плавно гаснет

@@ -118,10 +118,13 @@
   });
 
   /* ----- холст с 3D-коробкой: подбирает чёткость под видеокарту -----
-     В движении держим плавность (если не успеваем — снижаем разрешение),
-     в покое дорисовываем кадр в полной чёткости. */
+     В движении рисуем так же чётко, как в покое. Чуть снижаем разрешение,
+     только если устройство совсем не успевает. */
   function board(canvas, paint) {
-    var full = Math.min(window.devicePixelRatio || 1, 2), low = full, last = 0, slow = 0, timer = 0;
+    var dpr = window.devicePixelRatio || 1;
+    var full = Math.min(dpr, window.innerWidth <= 900 ? 3 : 2); // у телефонов экран плотнее
+    var least = window.innerWidth <= 900 ? full * 0.85 : Math.max(1, full * 0.7); // разница в движении не должна быть заметна
+    var low = full, last = 0, slow = 0, timer = 0;
     var api = {
       box: null,
       size: function (q) {
@@ -132,7 +135,8 @@
       },
       move: function () {
         var now = performance.now(), dt = now - last; last = now;
-        if (dt < 200) { slow = slow * 0.85 + dt * 0.15; if (slow > 23 && low > 0.7) { low = Math.max(0.7, low * 0.82); slow = 14; } }
+        // 30 кадров в секунду — не признак слабости: айфон сам так ограничивает страницы при экономии заряда
+        if (dt < 200) { slow = slow * 0.9 + dt * 0.1; if (slow > 45 && low > least) { low = Math.max(least, low * 0.85); slow = 16; } }
         api.size(low); paint();
         clearTimeout(timer); if (low < full) timer = setTimeout(api.rest, 220);
       },
