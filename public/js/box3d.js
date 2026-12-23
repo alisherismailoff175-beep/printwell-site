@@ -31,7 +31,7 @@
   in vec3 vP; in vec3 vN; in vec3 vU; out vec4 o;
   uniform vec3 uEye; uniform vec3 uLC[4], uLX[4], uLY[4], uLE[4];      // софтбоксы: центр, полуоси, яркость
   uniform sampler2D tFoil,tUv,tEmb,tNoise,tSh; uniform mat4 uSh; uniform float uShR; uniform int uTaps;
-  uniform vec4 uInk; uniform vec3 uFin; uniform float uLam;               // где сейчас валик каждой краски; фольга, тиснение, ракель; ламинация
+  uniform vec4 uInk; uniform vec3 uFin; uniform float uLam,uLogo;             // где сейчас валик каждой краски; фольга, тиснение, ракель; ламинация
   uniform float uMat,uSpin,uHole; uniform vec3 uTint;                    // деталь станка: материал, поворот, цвет краски
   uniform float uMir,uClosed,uFade,uPool; uniform vec2 uTexel,uRes; uniform vec4 uEdge; // uEdge — края холста: слева от…до, снизу, справа
 
@@ -80,7 +80,7 @@
       vec3 px=dFdx(P),py=dFdy(P); vec2 ux=dFdx(u),uy=dFdy(u); float det=ux.x*uy.y-ux.y*uy.x; det=abs(det)<1e-12?1e-12:det;
       vec3 Tx=normalize((px*uy.y-py*ux.y)/det),Ty=normalize((py*ux.x-px*uy.x)/det);
       float px1=max(length(fwidth(t)/uTexel)*.6,0.); float in1=step(0.,t.x)*step(t.x,1.)*step(0.,t.y)*step(t.y,1.);
-      float foil=crisp(texture(tFoil,t).r,px1)*uFin.x*in1, uvr=texture(tUv,t).r*in1, uvm=crisp(uvr,px1)*(1.-smoothstep(uFin.z-.15,uFin.z+.15,u.x));
+      float art=crisp(texture(tFoil,t).r,px1)*in1, foil=art*uFin.x, uvr=texture(tUv,t).r*in1, uvm=crisp(uvr,px1)*(1.-smoothstep(uFin.z-.15,uFin.z+.15,u.x));
       // плашка с выворотками, шкала и метки на полях
       float area=rect(u,vec4(-6.85,-7.35,29.85,24.35));
       float ko=rect(u,vec4(19.4,9.2,26.4,9.33))+rect(u,vec4(19.4,8.65,25.6,8.78))+rect(u,vec4(19.4,8.1,26.2,8.23))+rect(u,vec4(19.4,7.55,23.4,7.68))+rect(u,vec4(19.4,2.,23.,3.9));
@@ -93,10 +93,11 @@
       alb=vec3(.83,.81,.76); alb*=mix(vec3(1.),vec3(.012,.30,.62),pl.x); alb*=mix(vec3(1.),vec3(.95,.17,.30),pl.y*area); alb*=mix(vec3(1.),vec3(.62,.012,.16),pl.y*(1.-area));
       alb*=mix(vec3(1.),vec3(.90,.68,.015),pl.z); alb*=mix(vec3(1.),vec3(.018,.018,.022),pl.w);
       float ink=max(pl.x,max(pl.y,max(pl.z,pl.w))); ro=mix(.6-.3*ink,.62,lam); alb=mix(alb,alb*1.04+.003,lam);   // свежая краска блестит, матовая плёнка гасит блеск
+      alb=mix(alb,mix(vec3(.78,.73,.62),vec3(.56,.52,.44),step(1.5,uFin.y)),art*uLogo); // логотип, напечатанный краской: под конгрев и лак без фольги
       // рельеф: волокно картона, тиснение, толщина лака
       vec2 g=(texture(tNoise,u*.42).rg-.5)*.16*(1.-.8*foil)*(1.-.5*ink)*(1.-.75*lam);
       vec2 e=vec2(1./2048.,1./1730.)*1.5; float hx=texture(tEmb,t+vec2(e.x,0.)).r-texture(tEmb,t-vec2(e.x,0.)).r,hy=texture(tEmb,t+vec2(0.,e.y)).r-texture(tEmb,t-vec2(0.,e.y)).r;
-      g-=vec2(hx,hy)*1.55*uFin.y*in1;
+      g-=vec2(hx,hy)*1.55*uFin.y*in1; alb*=1.-min(length(vec2(hx,hy))*1.1,.5)*step(1.5,uFin.y)*in1*(1.-.6*art);
       N=normalize(N+Tx*g.x+Ty*g.y); Nc=N;
       vec2 k=uTexel*1.2; float ux1=texture(tUv,t+vec2(k.x,0.)).r-texture(tUv,t-vec2(k.x,0.)).r,uy1=texture(tUv,t+vec2(0.,k.y)).r-texture(tUv,t-vec2(0.,k.y)).r;
       Nc=normalize(N-(Tx*ux1+Ty*uy1)*.12*uvm);
@@ -130,7 +131,7 @@
         vec3 px=dFdx(P),py=dFdy(P); vec2 ux=dFdx(u),uy=dFdy(u); float det=ux.x*uy.y-ux.y*uy.x; det=abs(det)<1e-12?1e-12:det;
         vec3 Tx=normalize((px*uy.y-py*ux.y)/det),Ty=normalize((py*ux.x-px*uy.x)/det); vec2 e=vec2(1./2048.,1./1730.)*1.5;
         float hx=texture(tEmb,t+vec2(e.x,0.)).r-texture(tEmb,t-vec2(e.x,0.)).r,hy=texture(tEmb,t+vec2(0.,e.y)).r-texture(tEmb,t-vec2(0.,e.y)).r;
-        N=normalize(N-(Tx*hx+Ty*hy)*2.4); alb=mix(vec3(.20,.12,.045),vec3(.62,.42,.17),fo); met=.6; f0=mix(vec3(.45,.30,.13),vec3(.98,.76,.42),fo); ro=mix(.5,.25,fo); }
+        N=normalize(N+(Tx*hx+Ty*hy)*2.4); /* рисунок утоплен: снизу лист встречает контрматрица */ alb=mix(vec3(.20,.12,.045),vec3(.62,.42,.17),fo); met=.6; f0=mix(vec3(.45,.30,.13),vec3(.98,.76,.42),fo); ro=mix(.5,.25,fo); }
       else { float o1=crisp(texture(tUv,t).r,px1)*in1; vec2 g=abs(fract(u*6.)-.5); float mesh=1.-smoothstep(.2,.8,fwidth(u.x)*6.); alb=mix(vec3(.34,.50,.16),vec3(.9,.93,.85),o1); A=mix(.62,.20,o1)*(1.-.25*mesh*step(.36,max(g.x,g.y))); ro=.45; coat=.4; }  // сетчатая форма
     }
     else { alb=vec3(.0062,.0072,.0150); ro=.52; f0=vec3(.03); }
@@ -431,7 +432,7 @@
       var a = { c: [], x: [], y: [], e: [] }; s.lights.forEach(function (l) { for (j in a) a[j].push.apply(a[j], l[j]); });
       gl.uniform3fv(u.uLC, a.c); gl.uniform3fv(u.uLX, a.x); gl.uniform3fv(u.uLY, a.y); gl.uniform3fv(u.uLE, a.e);
       gl.uniformMatrix4fv(u.uSh, false, sh); gl.uniform1f(u.uShR, 1.5 / (2 * R)); gl.uniform1i(u.uTaps, small ? 14 : 26);
-      gl.uniform4fv(u.uInk, s.ink); gl.uniform3fv(u.uFin, s.fin); gl.uniform1f(u.uLam, s.lam); gl.uniform1f(u.uClosed, s.closed); gl.uniform1f(u.uFade, 1); gl.uniform1f(u.uPool, s.pool || 1); gl.uniform4fv(u.uEdge, s.edge); gl.uniform2f(u.uRes, cw, ch); gl.uniform2f(u.uTexel, 1 / TS, 1.184 / TS);
+      gl.uniform4fv(u.uInk, s.ink); gl.uniform3fv(u.uFin, s.fin); gl.uniform1f(u.uLam, s.lam); gl.uniform1f(u.uLogo, s.logo || 0); gl.uniform1f(u.uClosed, s.closed); gl.uniform1f(u.uFade, 1); gl.uniform1f(u.uPool, s.pool || 1); gl.uniform4fv(u.uEdge, s.edge); gl.uniform2f(u.uRes, cw, ch); gl.uniform2f(u.uTexel, 1 / TS, 1.184 / TS);
       if (s.stand > 0.02) { // мягкое отражение коробки в столе
         gl.uniform1f(u.uMir, 1); gl.uniform1f(u.uFade, s.stand); part(u, { g: blank.mesh }); gl.uniform1f(u.uFade, 1); gl.clear(gl.DEPTH_BUFFER_BIT);
       }
@@ -510,10 +511,11 @@
       fold(M.blank.v, blank.top, a); fold(M.blank.v, blank.bot, a);
       stand(Math.PI / 2, -0.30 + turn * 0.34, 0, 0, 0);
       var on = function (n) { return kind === n || kind === 'all' ? 1 : 0; };
+      var rel = kind === 'emb'; // конгрев без фольги виден только при скользящем свете
       render({
         eye: [6, -42, 14], at: [6.4, 8, 8.3], lens: 74,
-        lights: [light([6 + 46 * l, -40, 30], [6, 7, 9], 20, 26, [6.2, 5.9, 5.4]), light([18, 58, 44], [6, 6, 4], 60, 16, [2.4, 2.6, 3]), light([6 + 60 * l - 34, -24, 12], [6, 6, 9], 12, 44, [4.6, 4.3, 3.8]), light([6 + 60 * l + 40, -16, 16], [6, 6, 9], 9, 44, [4.4, 3.8, 3.0])],
-        ink: [-99, -99, -99, -99], lam: -99, fin: [on('foil'), on('emb'), on('uv') ? 99 : -99], waste: null, parts: [], glass: [], closed: 1, stand: 1, pool: 0.24, edge: [-0.01, 0.1, 0.12, 0.1]
+        lights: [rel ? light([6 + 34 * l, -14, 50], [6, 0, 9], 16, 12, [27, 26, 24]) : light([6 + 46 * l, -40, 30], [6, 7, 9], 20, 26, [6.2, 5.9, 5.4]), light([6, -62, 26], [6, 6, 8], 90, 60, rel ? [0.3, 0.3, 0.3] : on('foil') ? [0.95, 0.92, 0.86] : [0.62, 0.6, 0.56]), light([6 + 60 * l - 34, -24, 12], [6, 6, 9], 12, 44, [4.6, 4.3, 3.8]), light([6 + 60 * l + 40, -16, 16], [6, 6, 9], 9, 44, [4.4, 3.8, 3.0])],
+        ink: [-99, -99, -99, -99], lam: -99, logo: on('foil') ? 0 : 1, fin: [on('foil'), rel ? 2.4 : on('emb'), on('uv') ? 99 : -99], waste: null, parts: [], glass: [], closed: 1, stand: 1, pool: 0.24, edge: [-0.01, 0.1, 0.12, 0.1]
       });
     }
     return { gl: gl, ready: ready, draw: draw, show: show, setFocus: function (x, y, w) { focus = { x: x, y: y, w: w }; } };
