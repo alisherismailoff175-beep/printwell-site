@@ -35,13 +35,50 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { toggleMenu(false); burger.focus(); } });
   window.addEventListener('resize', function () { if (window.innerWidth > 980 && !menu.hidden) toggleMenu(false); });
 
-  /* ----- фильтр работ ----- */
-  var works = document.querySelectorAll('.work');
+  /* ----- работы: фильтр и веер образцов ----- */
+  var works = [].slice.call(document.querySelectorAll('.work'));
+  var fanList = document.getElementById('works-list');
+  var fanWide = window.matchMedia('(min-width: 1000px)');
+  var fanTop = null;
+
+  function shown() { return works.filter(function (w) { return !w.hidden; }); }
+  // Верхний образец лежит прямо, остальные расходятся веером в обе стороны.
+  function layFan() {
+    var fan = fanWide.matches;
+    fanList.classList.toggle('works--fan', fan);
+    var list = shown();
+    if (!fan) { works.forEach(function (w) { w.style.transform = ''; w.style.zIndex = ''; }); return; }
+    if (list.indexOf(fanTop) < 0) fanTop = list[Math.floor((list.length - 1) / 2)];
+    var top = list.indexOf(fanTop);
+    var far = Math.max(top, list.length - 1 - top);
+    var room = fanList.clientWidth / 2 - 175;
+    var step = far > 1 ? Math.min(92, (room - 150) / (far - 1)) : 0;
+    list.forEach(function (w, i) {
+      var d = i - top, n = Math.abs(d), side = d < 0 ? -1 : 1;
+      var x = n ? side * (150 + (n - 1) * step) : 0;
+      w.style.transform = 'translate(' + x.toFixed(1) + 'px,' + (n ? 14 + n * 5 : -14) + 'px) rotate(' + (side * Math.min(n * 2.6, 13)).toFixed(1) + 'deg)' + (n ? ' scale(.94)' : '');
+      w.style.zIndex = 50 - n;
+      w.classList.toggle('is-top', !n);
+    });
+    document.getElementById('fan-count').textContent = (top + 1) + ' / ' + list.length;
+  }
+  function stepFan(by) {
+    var list = shown();
+    fanTop = list[(list.indexOf(fanTop) + by + list.length) % list.length];
+    layFan();
+  }
+  document.getElementById('fan-prev').addEventListener('click', function () { stepFan(-1); });
+  document.getElementById('fan-next').addEventListener('click', function () { stepFan(1); });
+  layFan();
+  window.addEventListener('resize', layFan);
+
   document.querySelectorAll('[data-filter]').forEach(function (b) {
     b.addEventListener('click', function () {
       press(b.parentNode, b);
       var f = b.getAttribute('data-filter');
       works.forEach(function (w) { w.hidden = f !== 'all' && w.getAttribute('data-cat') !== f; });
+      fanTop = null; // после фильтра снова сверху средний образец
+      layFan();
       if (window.ScrollTrigger) window.ScrollTrigger.refresh();
     });
   });
@@ -68,11 +105,12 @@
     document.getElementById('calc').scrollIntoView();
     nameEl.focus({ preventScroll: true });
   }
-  // «Хочу такой же тираж» у работ
-  document.getElementById('works-list').addEventListener('click', function (e) {
-    var b = e.target.closest('.work__btn'); if (!b) return;
-    var card = b.closest('.work');
-    goToForm(card.getAttribute('data-product'), card.getAttribute('data-ru'));
+  // «Хочу такую же» под образцом: номер уходит в заявку. Клик по образцу в веере достаёт его наверх.
+  fanList.addEventListener('click', function (e) {
+    var card = e.target.closest('.work'); if (!card) return;
+    if (e.target.closest('.work__btn')) {
+      goToForm(card.getAttribute('data-product'), 'образец №' + card.getAttribute('data-num') + ', ' + card.getAttribute('data-ru'));
+    } else if (fanWide.matches) { fanTop = card; layFan(); }
   });
   // «Хочу такую же» под коробкой
   document.getElementById('story-want').addEventListener('click', function () {
@@ -261,13 +299,6 @@
     .to({}, { duration: 0.35 });
 
   sync(tl);
-
-  // Лёгкий параллакс у фото работ (только на больших экранах).
-  if (!small) {
-    gsap.utils.toArray('.work__ph img').forEach(function (img) {
-      gsap.fromTo(img, { yPercent: 5 }, { yPercent: -5, ease: 'none', scrollTrigger: { trigger: img.parentNode, start: 'top bottom', end: 'bottom top', scrub: true } });
-    });
-  }
 
   // Высота страницы меняется после загрузки шрифтов/картинок и при смене языка.
   window.addEventListener('load', function () { ST.refresh(); });
