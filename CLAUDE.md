@@ -13,10 +13,10 @@
 ## Структура
 
 - `public/` — ВЕСЬ сайт, деплоится только эта папка
-  - `index.html` — главная (редизайн 2026: hero + marquee + услуги + «О нас»)
-  - `about.html, services.html, projects.html, partners.html, request.html, box.html` — внутренние страницы, ещё на старом дизайне
-  - `css/styles.css` — скомпилированный Tailwind (НЕ редактировать руками, сборки больше нет), `css/redesign.css` — стили главной
-  - `js/redesign.js` — главная: i18n-словарь RU/UZ/EN, анимации, счётчики; `js/app.js` — старые страницы
+  - `index.html` — главная: сцена «От листа до коробки», отделка, услуги, работы, оборудование, AI-блок, форма
+  - `about.html, services.html, projects.html, partners.html, request.html` — внутренние страницы в том же стиле; `box.html` — перенаправление на услуги
+  - `css/home.css` — общий стиль (цвета, шрифты, шапка, подвал) и главная; `css/inner.css` — внутренние страницы; `css/chat-widget.css` — чат. Старые `styles.css, redesign.css, services.css, pages.css, output.css, preloader.css` больше не подключены
+  - `js/redesign.js` — словарь RU/UZ/EN и переключение языка для всех страниц; `js/site.js` — меню, кнопка чата, логотипы; `js/home.js` + `box3d.js` + `vendor/` (GSAP локально) — сцена главной; `js/chat-widget.js` — AI-чат (варианты ответа приходят строкой `[[а|б]]`)
   - `api/` — serverless-функции Vercel: `chat.js` (AI-чат на Claude API), `lead.js` + `lib/saveLead.js` (заявки → AmoCRM + Telegram + почта), `generate.js`/`image.js` (легаси AI-дизайнера)
   - `vercel.json` — конфиг деплоя
 - `docs/` — инструкции менеджерам, `images-to-generate.md` (промпты для AI-картинок)
