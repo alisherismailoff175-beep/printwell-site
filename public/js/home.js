@@ -269,7 +269,7 @@
   var head = { p: 0 };       // доля прокрутки 0…1
   var f = 0;                 // место в истории, 0…PWBox.END (хронометраж в js/box3d.js)
   // Сколько прокрутки достаётся каждому этапу.
-  var pace = window.PWBox.curve([0, 0.27, 0.37, 0.53, 0.68, 0.81, 1], [0, 42, 58, 84, 113, 140, 173], true);
+  var pace = window.PWBox.curve([0, 0.235, 0.325, 0.465, 0.59, 0.72, 0.835, 1], [0, 42, 58, 83, 109, 139, 166, 199], true);
   var loaded = false, asked = false;
 
   var bd = board(scene, function () { bd.box.draw(f); });
@@ -302,8 +302,8 @@
   var rail = story.querySelectorAll('.rail li');
   var caps = story.querySelectorAll('.cap');
   var stage = 0;
-  var MARKS = [5, 42.5, 58, 86, 113, 134]; // печать, ламинация, клише, лак, вырубка, коробка
-  var END = 165;
+  var MARKS = [5, 42.5, 58, 83, 111, 139, 160]; // печать, ламинация, фольга, конгрев, лак, вырубка, коробка
+  var END = 191;
 
   function sync() {
     f = pace(head.p);
@@ -324,7 +324,7 @@
     scrollTrigger: {
       trigger: story,
       start: function () { return 'top ' + document.querySelector('.hd').offsetHeight; },
-      end: '+=900%',
+      end: '+=1020%',
       pin: pin,
       scrub: 1,
       anticipatePin: 1,

@@ -131,7 +131,7 @@
         vec3 px=dFdx(P),py=dFdy(P); vec2 ux=dFdx(u),uy=dFdy(u); float det=ux.x*uy.y-ux.y*uy.x; det=abs(det)<1e-12?1e-12:det;
         vec3 Tx=normalize((px*uy.y-py*ux.y)/det),Ty=normalize((py*ux.x-px*uy.x)/det); vec2 e=vec2(1./2048.,1./1730.)*1.5;
         float hx=texture(tEmb,t+vec2(e.x,0.)).r-texture(tEmb,t-vec2(e.x,0.)).r,hy=texture(tEmb,t+vec2(0.,e.y)).r-texture(tEmb,t-vec2(0.,e.y)).r;
-        N=normalize(N+(Tx*hx+Ty*hy)*2.4); /* рисунок утоплен: снизу лист встречает контрматрица */ alb=mix(vec3(.20,.12,.045),vec3(.62,.42,.17),fo); met=.6; f0=mix(vec3(.45,.30,.13),vec3(.98,.76,.42),fo); ro=mix(.5,.25,fo); }
+        N=normalize(N+(Tx*hx+Ty*hy)*mix(-2.4,2.4,uHole)); /* фольга: рисунок выступает; конгрев (uHole=1): утоплен */ fo=mix(fo,1.-.85*smoothstep(.1,.6,texture(tEmb,t).r)*in1,uHole); alb=mix(vec3(.20,.12,.045),vec3(.62,.42,.17),fo); met=.6; f0=mix(vec3(.45,.30,.13),vec3(.98,.76,.42),fo); ro=mix(.5,.25,fo); }
       else { float o1=crisp(texture(tUv,t).r,px1)*in1; vec2 g=abs(fract(u*6.)-.5); float mesh=1.-smoothstep(.2,.8,fwidth(u.x)*6.); alb=mix(vec3(.34,.50,.16),vec3(.9,.93,.85),o1); A=mix(.62,.20,o1)*(1.-.25*mesh*step(.36,max(g.x,g.y))); ro=.45; coat=.4; }  // сетчатая форма
     }
     else { alb=vec3(.0062,.0072,.0150); ro=.52; f0=vec3(.03); }
@@ -194,8 +194,9 @@
     };
   }
   // Хронометраж, f от 0 до PWBox.END:
-  //   0 лист · 5–42 печать · 42–58 ламинация · 58–84 клише и фольга · 86–112 лак · 114 вырубка · 134 сборка · 173 коробка
-  var SH = 54, END = 119 + SH; // вырубка и сборка описаны в «старых» кадрах 60…119, сдвиг SH
+  //   0 лист · 5–42 печать · 42–58 ламинация · 58–82 фольга (удар 68) · 82–108 конгрев (удар 94) · 112–138 лак · 140 вырубка · 160 сборка · 199 коробка
+  // Конгрев — вставка длиной EMB: пока он идёт, остальная история стоит на кадре 82.
+  var SH = 54, EMB = 26, END = 119 + SH + EMB; // вырубка и сборка описаны в «старых» кадрах 60…119, сдвиг SH
   // кадр: камера xyz, цель xyz, фокусное расстояние
   var KEYS = [[0, 11, -40, 46, 11, 7.6, 0, 42], [4, 11, -40, 46, 11, 7.6, 0, 42], [15, 15, -58, 30, 12, 7, 6, 41], [32, 9, -58, 28, 9, 7, 6, 41], [42, 11, -46, 38, 11, 7.6, 2, 41],
     [50, 9, -48, 31, 10, 7.6, 3, 42], [59, 11, -52, 27, 11.5, 11, 8, 37], [68, 11, -50, 27, 11, 10, 4, 39], [72, 11, -46, 28, 10, 9.5, 4, 41], [81, 15.5, -9, 15.5, 6.2, 8.8, 0, 52], [86, 14.5, -11, 17, 6.2, 8.8, 0, 50],
@@ -349,10 +350,11 @@
     var towerTop = raw(function (add) { hexa(add, bx(-4.4, 4.4, Y0 - 1.4, Y1 + 1.4, 22, 23, 0.5), 12); hexa(add, bx(-0.5, 0.5, Y0 + 1, Y0 + 2, 23, 24.2), 4); hexa(add, bx(-0.5, 0.5, Y1 - 2, Y1 - 1, 23, 24.2), 4); hexa(add, bx(-0.35, 0.35, Y0 + 1, Y1 - 1, 24, 24.6), 4); });
     var film = raw(function (add) { var a = [-1.77, 0.77], b = [-11.0, 10.4]; add([[a[0], -10, a[1]], [a[0], 27, a[1]], [b[0], 27, b[1]], [b[0], -10, b[1]]], norm([0.72, 0, 0.69]), null, 11); });
     var foilWeb = raw(function (add) { add([[-46, -2.5, 0], [38, -2.5, 0], [38, 24.5, 0], [-46, 24.5, 0]], [0, 0, 1], null, 6); });
-    var chase = raw(function (add) { // плита пресса с латунными клише: лицо, бока, крышка
+    function plate(dies) { return raw(function (add) { // плита пресса с латунными клише: лицо, бока, крышка
       hexa(add, bx(-8.5, 31, -3, 27, 1.15, 3), 12); hexa(add, bx(6, 17, 22, 30, 3, 5.5, 1), 12); hexa(add, bx(-8.5, 31, -3, -2.2, 0.7, 1.2), 4); hexa(add, bx(-8.5, 31, 25, 25.8, 0.7, 1.2), 4);
-      [[0.15, W - 0.15, 0.15, H - 0.15], [-4.6, -0.4, 6.9, 10.3], [W + 0.4, W + 4.6, 6.9, 10.3], [W + D + 3.7, W + D + 8.4, H + 1.1, H + 3.9]].forEach(function (q) { hexa(add, bx(q[0], q[1], q[2], q[3], 0.1, 1.2), 5, 7); });
-    });
+      dies.forEach(function (q) { hexa(add, bx(q[0], q[1], q[2], q[3], 0.1, 1.2), 5, 7); });
+    }); }
+    var DIES = [[0.15, W - 0.15, 0.15, H - 0.15], [-4.6, -0.4, 6.9, 10.3], [W + 0.4, W + 4.6, 6.9, 10.3], [W + D + 3.7, W + D + 8.4, H + 1.1, H + 3.9]], chase = plate(DIES), chase2 = plate(DIES.slice(0, 1)); // фольга — на всех логотипах, конгрев — только на лицевом
     var frame = raw(function (add) { // рама с сеткой
       [[-10.5, 33, -11, -9], [-10.5, 33, 25.5, 27.5], [-10.5, -8.5, -9, 25.5], [31, 33, -9, 25.5]].forEach(function (q) { hexa(add, bx(q[0], q[1], q[2], q[3], 0.35, 1.9), 4); });
     });
@@ -454,7 +456,8 @@
     }
     function mix(a, b, m) { return a + (b - a) * m; }
 
-    function draw(F) {
+    function draw(T) {
+      var E = Math.min(EMB, Math.max(0, T - 82)), F = T - E; // E — время внутри конгрева, F — остальная история
       var f = F - SH, parts = [], glass = []; // f — «старые» кадры для вырубки и сборки
       reset(blank);
       // печать: лист идёт через станок (станок движется относительно листа), камера чуть отстаёт
@@ -464,15 +467,21 @@
         parts.push({ g: drum, m: roll(lam, YC, 2.4, 2.4, 39, -lam / 2.4), mat: 4, spin: -lam / 2.4 }, { g: drum, m: roll(lam - 9.1, YC, 12.2, 2.7, 37, lam / 2.7), mat: 13, spin: lam / 2.7 }, { g: drum, m: roll(lam - 9.1, YC, 12.2, 0.8, 41, 0), mat: 10 }, { g: drum, m: roll(lam + 4.6, YC, 1.5, 1.5, 39, -lam / 1.5), mat: 10, spin: -lam / 1.5 });
         glass.push({ g: film, m: move(lam, 0, 0) });
       }
-      // клише: фольга ложится на лист, плита бьёт, отходит — фольга остаётся только под рисунком
-      var hit = F >= 68, swing = 1.32 * (hit ? ez(F, 69.5, 78) : 1 - Math.pow(lin(F, 60, 68), 2.6)), far = ez(F, 76, 82);
-      if (F > 57 && F < 82) {
-        var pl = hinge(27, 0, swing); pl[14] += 34 * (1 - ez(F, 56, 61)) + 46 * far; pl[13] += 26 * far;
-        parts.push({ g: chase, m: pl });
+      // удар плиты: t = 68 — касание; emb — плита конгрева (рисунок в клише утоплен)
+      function strike(t, emb) {
+        var far = ez(t, 76, 82), pl = hinge(27, 0, 1.32 * (t >= 68 ? ez(t, 69.5, 78) : 1 - Math.pow(lin(t, 60, 68), 2.6)));
+        pl[14] += 34 * (1 - ez(t, 56, 61)) + 46 * far; pl[13] += 26 * far;
+        parts.push({ g: emb ? chase2 : chase, m: pl, hole: emb });
+      }
+      // первый удар: через фольгу — она остаётся только под рисунком, лист плоский
+      var hit = F >= 68; if (F > 57 && F < 82) {
+        strike(F, 0);
         var web = -88 * (1 - ez(F, 57, 62)) + 96 * ez(F, 73, 81), lift = 0.05 + 0.9 * (1 - lin(F, 66.5, 68)) + 1.6 * ez(F, 70, 74);
         glass.push({ g: foilWeb, m: move(web, 0, lift), hole: hit ? 1 : 0, solid: true });
       }
-      var shake = F > 68 && F < 75 ? Math.sin((F - 68) * 5.2) * Math.exp(-(F - 68) * 0.9) * 0.55 : 0;
+      // второй удар: конгрев без фольги выдавливает логотип вверх
+      var e = E + 56, raised = e >= 68, second = ez(E, 0, 6) * (1 - ez(E, 15, 25)); if (E > 1 && E < EMB) strike(e, 1);
+      var q = F < 82 ? F : e, shake = q > 68 && q < 75 ? Math.sin((q - 68) * 5.2) * Math.exp(-(q - 68) * 0.9) * 0.55 : 0;
       // выборочный лак: рама с сеткой опускается, ракель продавливает лак через узор
       var sq = -8 + 38 * ez(F, 93, 104); if (F > 86 && F < 111) {
         var up = 30 * (1 - ez(F, 86, 92)) + 34 * ez(F, 104, 110), back = 16 * (1 - ez(F, 86, 92)) + 26 * ez(F, 104, 110);
@@ -483,7 +492,7 @@
       fold(M.blank.v, blank.top, a); fold(M.blank.v, blank.bot, a);
       var sd = ez(f, 87, 105), yaw = -0.576 * ez(f, 85, 110), dx = 1.5 * ez(f, 85, 109), dy = -3 * ez(f, 85, 109);
       stand(sd * Math.PI / 2, yaw, dx, dy, 3.5 * ez(f, 74, 83) * (1 - ez(f, 103, 113)));
-      var k = CAM.map(function (c) { return c(F); }), m = ez(f, 79, 95);
+      var k = CAM.map(function (c) { return mix(c(F), c(68), second); }), m = ez(f, 79, 95);
       if (m > 0) { // камера держит в центре лицевую сторону коробки
         var y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9, v = M.blank.v;
         for (var i = 0; i < blank.n; i++) if (v[i * 2] > -0.01 && v[i * 2] < W + 0.01 && v[i * 2 + 1] > -0.01 && v[i * 2 + 1] < H + 0.01) { var y = blank.top[i * 3 + 1], zz = blank.top[i * 3 + 2]; y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, zz); z1 = Math.max(z1, zz); }
@@ -495,14 +504,14 @@
       var de = 30 * (1 - ez(f, 60, 69)) + 26 * ez(f, 71, 79);
       // крупный план уходит под текст слева — там он плавно гаснет
       if (f > 60 && f < 79) parts.push({ g: die, m: move(0, 0, de) });
-      var work = ez(F, 6, 14) * (1 - ez(F, 78, 85)); // передний свет на станок и клише
+      var work = Math.max(second, ez(F, 6, 14) * (1 - ez(F, 78, 85))); // передний свет на станок и клише
       var near = ez(F, 5, 11) * (1 - ez(f, 69, 78)), full = small || !focus.x;
       render({
         edge: full ? [-0.02, -0.01, 0.001, 0.001] : [mix(0.24, 0.34, near), mix(0.35, 0.47, near), 0.12, 0.001],
         eye: [k[0], k[1], k[2]], at: [k[3], k[4], k[5]], lens: k[6],
         lights: [light([kx, -22, 52], [6, 6, 0], 34, 34, [5.6 * (1 - 0.42 * g), 5.3 * (1 - 0.42 * g), 4.9 * (1 - 0.42 * g)]), light([18, 58, 44], [6, 6, 4], 60, 16, [2.6, 2.75, 3]), light([-46, -20 - 26 * work, 17 + 8 * work], [7, 4, 8], 26, 40, [4.6 * g + 7.5 * work, 4.3 * g + 7.2 * work, 3.8 * g + 6.8 * work]), light([62, 2, 26], [8, 6, 6], 12, 44, [4.4, 3.8, 3.0])],
         // порядок в uInk: голубая, пурпурная, жёлтая, чёрная
-        ink: F < 5 ? [99, 99, 99, 99] : [ink + GAP, ink + 2 * GAP, ink + 3 * GAP, ink].map(function (v) { return on ? v : -99; }), lam: F < 42 ? 99 : lam, fin: [hit ? 1 : 0, hit ? 1 : 0, F < 93 ? -99 : F > 104 ? 99 : sq], parts: parts, glass: glass,
+        ink: F < 5 ? [99, 99, 99, 99] : [ink + GAP, ink + 2 * GAP, ink + 3 * GAP, ink].map(function (v) { return on ? v : -99; }), lam: F < 42 ? 99 : lam, fin: [hit ? 1 : 0, raised ? 1 : 0, F < 93 ? -99 : F > 104 ? 99 : sq], parts: parts, glass: glass,
         waste: f < 88 ? [-74 * Math.pow(ez(f, 75, 88), 1.2), -6 * ez(f, 75, 88), 0] : null, whole: f < 68, closed: ez(f, 82, 100), stand: ez(f, 100, 112)
       });
     }
