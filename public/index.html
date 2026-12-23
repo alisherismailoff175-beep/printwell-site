@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-style="dark">
+<html lang="ru">
 
 <head>
   <meta charset="UTF-8">
@@ -63,7 +63,6 @@
 
   <link rel="icon" href="./favicon.ico">
   <!-- Вариант стиля ставим до отрисовки, чтобы страница не мигала (временно, до выбора стиля) -->
-  <script>(function(){try{var q=new URLSearchParams(location.search).get('style'),s=q||localStorage.getItem('pw-style');if(s==='light'||s==='dark')document.documentElement.setAttribute('data-style',s)}catch(e){}})();</script>
   <link rel="preload" as="font" href="./fonts/GolosText-cyrillic.woff2" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./css/home.css">
   <link rel="stylesheet" href="./css/chat-widget.css">
@@ -73,7 +72,7 @@
 
   <header class="hd">
     <div class="in hd__in">
-      <a class="hd__logo" href="./index.html" aria-label="PrintWell"><img class="lg-d" src="./img/header/logo.svg" width="89" height="48" alt="PrintWell"><img class="lg-l" src="./img/header/logo-color.svg" width="89" height="48" alt="PrintWell"></a>
+      <a class="hd__logo" href="./index.html" aria-label="PrintWell"><img src="./img/header/logo.svg" width="89" height="48" alt="PrintWell"></a>
       <nav class="hd__nav" aria-label="Меню">
         <a href="./services.html" data-i18n="hm.nav.services">Услуги</a>
         <a href="#works" data-i18n="hm.nav.works">Работы</a>
@@ -377,11 +376,6 @@
     </div>
   </footer>
 
-  <!-- ВРЕМЕННО, до выбора стиля: переключатель двух вариантов оформления. -->
-  <div class="pick" role="group" aria-label="Вариант стиля">
-    <button type="button" data-style-set="dark" aria-pressed="true">Тёмный</button>
-    <button type="button" data-style-set="light" aria-pressed="false">Светлый</button>
-  </div>
 
   <script src="./js/vendor/gsap.min.js" defer></script>
   <script src="./js/vendor/ScrollTrigger.min.js" defer></script>

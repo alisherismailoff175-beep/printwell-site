@@ -22,21 +22,6 @@
   }
   function text(id) { var el = document.getElementById(id); return el ? el.textContent : ''; }
 
-  /* ----- ВРЕМЕННО: переключатель вариантов стиля ----- */
-  var pick = document.querySelector('.pick');
-  if (pick) {
-    var cur = root.getAttribute('data-style') || 'dark';
-    pick.querySelectorAll('button').forEach(function (b) {
-      b.setAttribute('aria-pressed', b.getAttribute('data-style-set') === cur ? 'true' : 'false');
-      b.addEventListener('click', function () {
-        var s = b.getAttribute('data-style-set');
-        root.setAttribute('data-style', s);
-        press(pick, b);
-        try { localStorage.setItem('pw-style', s); } catch (e) { /* приватный режим */ }
-      });
-    });
-  }
-
   /* ----- мобильное меню ----- */
   var burger = document.getElementById('burger');
   var menu = document.getElementById('menu');
