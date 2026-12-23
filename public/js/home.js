@@ -117,6 +117,29 @@
     goToForm('box', 'коробка с фольгой, конгревом и лаком, как на главной');
   });
 
+  /* ----- AI-помощник: подпись на кнопке чата и готовые вопросы -----
+     Сам чат живёт в js/chat-widget.js и подключается позже этого файла. */
+  document.addEventListener('DOMContentLoaded', function () {
+    var chat = window.PrintWellChat, fab = document.querySelector('.pw-chat__fab');
+    if (!chat || !fab) return;
+    fab.appendChild(document.getElementById('ai-label')); // перевод подписи делает redesign.js
+    fab.classList.add('has-label');
+    document.getElementById('ai-open').addEventListener('click', chat.open);
+    document.querySelectorAll('.ai__q').forEach(function (q) {
+      q.addEventListener('click', function () { chat.open(); chat.sendToAI(q.textContent); });
+    });
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) {
+      fab.classList.toggle('is-short', es[es.length - 1].isIntersecting);
+    }).observe(document.getElementById('story'));
+  });
+
+  /* ----- логотипы клиентов: загружаем всю бегущую строку, когда она рядом с экраном ----- */
+  var clients = document.getElementById('clients');
+  function loadLogos() { clients.querySelectorAll('img').forEach(function (i) { i.loading = 'eager'; }); }
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (es, io) {
+    if (es[0].isIntersecting) { io.disconnect(); loadLogos(); }
+  }, { rootMargin: '800px' }).observe(clients); else loadLogos();
+
   /* ----- холст с 3D-коробкой: подбирает чёткость под видеокарту -----
      В движении рисуем так же чётко, как в покое. Чуть снижаем разрешение,
      только если устройство совсем не успевает. */
