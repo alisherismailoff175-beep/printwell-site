@@ -94,6 +94,45 @@
     goToForm('box', 'коробка с фольгой и тиснением, как на главной');
   });
 
+  /* ----- блок «Отделка»: переключение видов и свет за курсором ----- */
+  var finCard = document.getElementById('fin-card');
+  var finTabs = document.getElementById('fin-tabs');
+  var finStage = document.getElementById('fin-stage');
+  finTabs.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    press(finTabs, b);
+    var f = b.getAttribute('data-fin');
+    finCard.setAttribute('data-fin', f);
+    document.querySelectorAll('[data-fin-d]').forEach(function (p) { p.hidden = p.getAttribute('data-fin-d') !== f; });
+  });
+  document.getElementById('fin-want').addEventListener('click', function () {
+    var b = finTabs.querySelector('[aria-pressed="true"]');
+    goToForm('', 'отделка — ' + b.getAttribute('data-ru'));
+  });
+  // Свет двигается только там, где есть мышь и не просили «уменьшить движение».
+  var mm = window.matchMedia;
+  if (mm && mm('(hover: hover) and (pointer: fine)').matches && !mm('(prefers-reduced-motion: reduce)').matches) {
+    finStage.parentNode.parentNode.classList.add('fin--live');
+    var finRaf = 0, finXY = null;
+    var finPaint = function () {
+      finRaf = 0;
+      var r = finCard.getBoundingClientRect();
+      var x = Math.max(-0.3, Math.min(1.3, (finXY[0] - r.left) / r.width));
+      var y = Math.max(-0.3, Math.min(1.3, (finXY[1] - r.top) / r.height));
+      finCard.style.setProperty('--lx', (x * 100).toFixed(1) + '%');
+      finCard.style.setProperty('--ly', (y * 100).toFixed(1) + '%');
+      finCard.style.setProperty('--dx', ((x - 0.5) * 2).toFixed(3));
+      finCard.style.setProperty('--dy', ((y - 0.5) * 2).toFixed(3));
+    };
+    finStage.addEventListener('pointermove', function (e) {
+      finXY = [e.clientX, e.clientY];
+      if (!finRaf) finRaf = requestAnimationFrame(finPaint);
+    });
+    finStage.addEventListener('pointerleave', function () {
+      ['--lx', '--ly', '--dx', '--dy'].forEach(function (k) { finCard.style.removeProperty(k); });
+    });
+  }
+
   function fail(el, id) {
     errEl.textContent = text(id); errEl.hidden = false;
     if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); }

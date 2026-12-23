@@ -219,6 +219,44 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sec__lead{color:var(--mut);max-width:60ch}
 .sec__more{display:inline-block;margin-top:32px}
 
+/* ---------- отделка: образец со светом под курсором ---------- */
+.fin__grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:clamp(28px,6vw,96px);align-items:center}
+.fin__copy{display:flex;flex-direction:column;align-items:flex-start;gap:22px;min-width:0}
+.fin__copy .sec__title{margin-bottom:0}
+.fin__copy .sec__title+.sec__lead{margin:0}
+.fin__tabs{display:flex;flex-wrap:wrap;gap:8px}
+.fin__descs{min-height:4.6em;font-size:clamp(17px,1.4vw,19px);max-width:46ch}
+.fin__hint{display:none;font-size:14px;color:var(--mut)}
+.fin__stage{display:flex;flex-direction:column;align-items:center;gap:16px;padding:clamp(24px,4vw,56px);background:var(--tile);perspective:1100px}
+.fin__stage figcaption{font-size:13px;color:var(--mut)}
+.card{--lx:30%;--ly:22%;--dx:-.5;--dy:-.6;position:relative;width:min(100%,340px);aspect-ratio:3/4;background:#191c4d;border-radius:6px;overflow:hidden;
+  box-shadow:0 30px 50px rgba(0,0,10,.45),0 2px 0 rgba(255,255,255,.06) inset;transform:rotateY(calc(var(--dx)*5deg)) rotateX(calc(var(--dy)*-5deg));transition:transform .25s ease-out}
+.card>*{position:absolute;display:block}
+.card__light{inset:0;background:radial-gradient(circle at var(--lx) var(--ly),rgba(255,255,255,.16),rgba(255,255,255,0) 55%);pointer-events:none}
+.card__frame{inset:7%;border:2px solid #9a8257}
+.card__logo{left:26%;right:26%;top:24%;height:22%;background:#9a8257;-webkit-mask:url("../img/header/logo.svg") center/contain no-repeat;mask:url("../img/header/logo.svg") center/contain no-repeat}
+.card__ring{left:15%;right:15%;top:12.5%;aspect-ratio:1;border-radius:50%;opacity:0;transition:opacity .3s;border:3px solid rgba(255,255,255,.03);
+  box-shadow:calc(var(--dx)*2.5px) calc(var(--dy)*2.5px) 2px rgba(255,255,255,.3),calc(var(--dx)*-2.5px) calc(var(--dy)*-2.5px) 3px rgba(0,0,8,.7),
+    inset calc(var(--dx)*-2.5px) calc(var(--dy)*-2.5px) 2px rgba(255,255,255,.22),inset calc(var(--dx)*2.5px) calc(var(--dy)*2.5px) 3px rgba(0,0,8,.6)}
+.card__word{left:0;right:0;bottom:16%;text-align:center;font:800 clamp(18px,2.2vw,26px)/1 var(--f-body);letter-spacing:.32em;text-indent:.32em;color:#191c4d;opacity:0;transition:opacity .3s;
+  text-shadow:calc(var(--dx)*1.6px) calc(var(--dy)*1.6px) 1px rgba(255,255,255,.38),calc(var(--dx)*-1.6px) calc(var(--dy)*-1.6px) 2px rgba(0,0,8,.75)}
+.card__uv{inset:0;opacity:0;transition:opacity .3s;-webkit-mask:radial-gradient(circle at var(--lx) var(--ly),#000 0,rgba(0,0,0,.12) 62%);mask:radial-gradient(circle at var(--lx) var(--ly),#000 0,rgba(0,0,0,.12) 62%)}
+.card__uv i{position:absolute;inset:0;background:repeating-linear-gradient(125deg,rgba(255,255,255,.3) 0 14px,rgba(255,255,255,0) 14px 40px)}
+/* фольга: металл вместо краски, блик идёт за светом */
+.card[data-fin="foil"] .card__logo,.card[data-fin="all"] .card__logo{background:linear-gradient(115deg,var(--foil-1) 0,var(--foil-3) 30%,#fff6d8 50%,var(--foil-3) 70%,var(--foil-1) 100%) var(--lx) 0/260% 100%}
+.card[data-fin="foil"] .card__frame,.card[data-fin="all"] .card__frame{border-image:linear-gradient(115deg,var(--foil-1),var(--foil-3) calc(var(--lx) - 25%),#fff6d8 var(--lx),var(--foil-3) calc(var(--lx) + 25%),var(--foil-1)) 1}
+.card[data-fin="emb"] .card__ring,.card[data-fin="all"] .card__ring,.card[data-fin="emb"] .card__word,.card[data-fin="all"] .card__word{opacity:1}
+.card[data-fin="uv"] .card__uv,.card[data-fin="all"] .card__uv{opacity:1}
+@media (hover:hover) and (pointer:fine){.fin--live .fin__hint{display:block}}
+@media (max-width:860px){
+  .fin__grid{grid-template-columns:1fr}
+  .fin__stage{order:-1;margin:0 calc(-1 * var(--gut));padding:28px var(--gut)}
+  .card{width:min(72%,300px);transform:none}
+  .fin__want{width:100%}
+  .fin__descs{min-height:6.2em}
+}
+@media (prefers-reduced-motion:reduce){.card{transform:none;transition:none}}
+
 /* services rows */
 .rows{border-top:1px solid var(--line)}
 .row{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:12px 40px;align-items:baseline;padding:clamp(18px,2.4vw,30px) 0;border-bottom:1px solid var(--line);transition:padding .3s ease,color .3s ease}

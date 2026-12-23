@@ -196,6 +196,40 @@
       </div>
     </section>
 
+    <section class="sec fin" id="finish" aria-labelledby="fin-h">
+      <div class="in fin__grid">
+        <div class="fin__copy">
+          <h2 class="sec__title" id="fin-h" data-i18n="hm.fin.title">Отделка, которую видно на свету</h2>
+          <p class="sec__lead" data-i18n="hm.fin.lead">Выберите вид отделки и посмотрите, как она ведёт себя на свету.</p>
+          <div class="fin__tabs" id="fin-tabs">
+            <button class="chip" type="button" data-fin="foil" data-ru="фольга" aria-pressed="true" data-i18n="hm.fin.t1">Фольга</button>
+            <button class="chip" type="button" data-fin="emb" data-ru="тиснение" aria-pressed="false" data-i18n="hm.fin.t2">Тиснение</button>
+            <button class="chip" type="button" data-fin="uv" data-ru="выборочный УФ-лак" aria-pressed="false" data-i18n="hm.fin.t3">Выборочный лак</button>
+            <button class="chip" type="button" data-fin="all" data-ru="фольга + тиснение + УФ-лак" aria-pressed="false" data-i18n="hm.fin.t4">Всё вместе</button>
+          </div>
+          <div class="fin__descs" aria-live="polite">
+            <p data-fin-d="foil" data-i18n="hm.fin.d1">Металлический блеск на логотипе и рамке: фольга ловит свет и бликует при каждом движении.</p>
+            <p data-fin-d="emb" hidden data-i18n="hm.fin.d2">Рельеф, который чувствуется пальцами. Свет и тень меняются, когда упаковку поворачивают.</p>
+            <p data-fin-d="uv" hidden data-i18n="hm.fin.d3">Глянцевый лак только на выбранных местах. На матовой поверхности он проявляется под светом.</p>
+            <p data-fin-d="all" hidden data-i18n="hm.fin.d4">Отделки сочетаются: фольга, тиснение и лак на одном изделии.</p>
+          </div>
+          <button class="btn fin__want" id="fin-want" type="button" data-i18n="hm.fin.want">Хочу такую отделку</button>
+          <p class="fin__hint" data-i18n="hm.fin.hint">Поводите курсором по образцу — свет движется за ним.</p>
+        </div>
+        <figure class="fin__stage" id="fin-stage">
+          <div class="card" id="fin-card" data-fin="foil" aria-hidden="true">
+            <i class="card__uv"><i></i></i>
+            <i class="card__frame"></i>
+            <i class="card__ring"></i>
+            <i class="card__logo"></i>
+            <b class="card__word">PRINTWELL</b>
+            <i class="card__light"></i>
+          </div>
+          <figcaption data-i18n="hm.fin.note">Экранная имитация отделки</figcaption>
+        </figure>
+      </div>
+    </section>
+
     <section class="sec" id="services" aria-labelledby="svc-h">
       <div class="in">
         <h2 class="sec__title" id="svc-h" data-i18n="hm.svc.title">Что мы печатаем</h2>
