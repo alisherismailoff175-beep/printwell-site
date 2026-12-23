@@ -5,7 +5,7 @@
    - 3 языка (RU/UZ/EN). Язык берём из той же системы, что и redesign.js:
      ключ localStorage 'pw-lang' + атрибут <html lang>. Реагируем на смену
      языка через MutationObserver, не трогая redesign.js.
-   - sendToAI(msg) — заглушка, точка интеграции с реальным AI.
+   - sendToAI(msg) — запрос к /api/chat; варианты [[а|б]] в ответе становятся кнопками.
    ========================================================================= */
 (function () {
   'use strict';
@@ -17,12 +17,16 @@
   var DEFAULT_LANG = 'ru';
   var LANG_KEY = 'pw-lang';
 
+  var history = []; // весь диалог, уходит с каждым запросом
+  var busy = false;
+
   /* ----- Словарь строк виджета ----- */
   var I18N = {
     ru: {
       title: 'PrintWell Ассистент',
       status: 'Онлайн',
-      greeting: 'Здравствуйте! Чем можем помочь?',
+      greeting: 'Здравствуйте! Что хотите напечатать? Выберите вариант или напишите своими словами.',
+      start: 'Коробки|Пакеты|Бирки и этикетки|Календари и блокноты|Каталоги и визитки|Нужен совет',
       q_request: 'Рассчитать заказ',
       q_services: 'Каталог услуг',
       q_telegram: 'Написать в Telegram',
@@ -37,7 +41,8 @@
     uz: {
       title: 'PrintWell Yordamchisi',
       status: 'Onlayn',
-      greeting: 'Assalomu alaykum! Sizga qanday yordam bera olamiz?',
+      greeting: 'Assalomu alaykum! Nima chop ettirmoqchisiz? Variantni tanlang yoki oʻz soʻzlaringiz bilan yozing.',
+      start: 'Qutilar|Paketlar|Yorliq va etiketkalar|Kalendar va bloknotlar|Katalog va vizitkalar|Maslahat kerak',
       q_request: 'Buyurtmani hisoblash',
       q_services: 'Xizmatlar katalogi',
       q_telegram: 'Telegramga yozish',
@@ -52,7 +57,8 @@
     en: {
       title: 'PrintWell Assistant',
       status: 'Online',
-      greeting: 'Hello! How can we help?',
+      greeting: 'Hello! What would you like to print? Pick an option or type your own.',
+      start: 'Boxes|Bags|Tags and labels|Calendars and notebooks|Catalogues and cards|I need advice',
       q_request: 'Calculate an order',
       q_services: 'Services catalogue',
       q_telegram: 'Message on Telegram',
@@ -90,7 +96,6 @@
   var ICON_GRID = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/><rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/></svg>';
   var ICON_TG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.94 4.6 18.9 19.2c-.23 1.02-.84 1.27-1.7.79l-4.7-3.46-2.27 2.18c-.25.25-.46.46-.94.46l.33-4.78 8.7-7.86c.38-.34-.08-.53-.59-.19L6.97 13.4l-4.64-1.45c-1.01-.32-1.03-1.01.21-1.5l18.14-6.99c.84-.31 1.58.2 1.26 1.64z"/></svg>';
   var ICON_IG = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></svg>';
-  var ICON_SEND = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   /* ----- Сборка DOM ----- */
   var root = document.createElement('div');
@@ -109,10 +114,11 @@
       '</div>' +
       '<div class="pw-chat__body">' +
         '<div class="pw-chat__messages" data-pw-messages>' +
-          '<div class="pw-chat__msg pw-chat__msg--bot" data-pw-i18n="greeting">Здравствуйте! Чем можем помочь?</div>' +
+          '<div class="pw-chat__msg pw-chat__msg--bot" data-pw-i18n="greeting"></div>' +
         '</div>' +
+        '<div class="pw-chat__options" data-pw-options></div>' +
         '<div class="pw-chat__quick">' +
-          '<a class="pw-chat__quick-btn" href="./request.html">' + ICON_CALC + '<span data-pw-i18n="q_request">Рассчитать заказ</span></a>' +
+          '<a class="pw-chat__quick-btn" data-pw-calc href="./request.html">' + ICON_CALC + '<span data-pw-i18n="q_request">Рассчитать заказ</span></a>' +
           '<a class="pw-chat__quick-btn" href="./services.html">' + ICON_GRID + '<span data-pw-i18n="q_services">Каталог услуг</span></a>' +
           '<a class="pw-chat__quick-btn" href="https://t.me/printwell_sales_alisher" target="_blank" rel="noopener">' + ICON_TG + '<span data-pw-i18n="q_telegram">Написать в Telegram</span></a>' +
           '<a class="pw-chat__quick-btn" href="https://www.instagram.com/printwell.uz/" target="_blank" rel="noopener">' + ICON_IG + '<span data-pw-i18n="q_instagram">Instagram</span></a>' +
@@ -120,7 +126,7 @@
       '</div>' +
       '<form class="pw-chat__inputbar" data-pw-form>' +
         '<input class="pw-chat__input" type="text" autocomplete="off" data-pw-input data-pw-i18n-ph="placeholder">' +
-        '<button class="pw-chat__send" type="submit" data-pw-send data-pw-i18n-aria="send">' + ICON_SEND + '</button>' +
+        '<button class="pw-chat__send" type="submit" data-pw-send><span data-pw-i18n="send"></span></button>' +
       '</form>' +
     '</div>';
 
@@ -138,34 +144,83 @@
     root.querySelectorAll('[data-pw-i18n-ph]').forEach(function (el) {
       el.setAttribute('placeholder', t(el.getAttribute('data-pw-i18n-ph')));
     });
+    if (!root.classList.contains('pw-chat--talk') && !history.length) showOptions(t('start').split('|'));
+  }
+
+  /* ----- Готовые варианты ответа: нажал — отправилось ----- */
+  function showOptions(list) {
+    var box = root.querySelector('[data-pw-options]');
+    box.textContent = '';
+    list.forEach(function (label) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'pw-chat__option'; b.textContent = label;
+      b.addEventListener('click', function () { sendToAI(label); });
+      box.appendChild(b);
+    });
+  }
+  // Ответ помощника может заканчиваться строкой [[вариант|вариант]] — вынимаем её в кнопки
+  function takeOptions(reply) {
+    var list = [];
+    var text = reply.replace(/\[\[([^\]]*)\]\]?/g, function (m, inner) {
+      list = inner.split('|').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 6);
+      return '';
+    }).replace(/\[\[[^\]]*$/, '').trim();
+    return { text: text, list: list };
+  }
+
+  /* ----- Телефон: окно чата всегда над клавиатурой, строка ввода и «Отправить» видны ----- */
+  var vv = window.visualViewport;
+  function fitPanel() {
+    var panel = root.querySelector('.pw-chat__panel');
+    var on = vv && root.classList.contains('pw-chat--open') && window.innerWidth <= 768;
+    panel.style.top = on ? vv.offsetTop + 'px' : '';
+    panel.style.height = on ? vv.height + 'px' : '';
+    panel.style.bottom = on ? 'auto' : '';
+    if (on) { var body = root.querySelector('.pw-chat__body'); body.scrollTop = body.scrollHeight; }
+  }
+  if (vv) { vv.addEventListener('resize', fitPanel); vv.addEventListener('scroll', fitPanel); }
+  // Сами ставим курсор только там, где есть мышка: на телефоне выскочит клавиатура и закроет варианты
+  function focusInput() {
+    if (!window.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+    var input = root.querySelector('[data-pw-input]');
+    if (input) input.focus();
   }
 
   /* ----- Открытие / закрытие ----- */
   function open() {
     root.classList.add('pw-chat--open');
-    var input = root.querySelector('[data-pw-input]');
-    if (input) {
-      try { input.focus(); } catch (e) {}
-    }
+    fitPanel();
+    focusInput();
   }
   function close() {
     root.classList.remove('pw-chat--open');
+    fitPanel();
   }
 
-  /* ----- Лента сообщений ----- */
+  /* ----- Ответ помощника: убираем служебные значки (**, ##, ---, |), жирное делаем жирным.
+     Только текстовые узлы, без innerHTML — вставить чужой код через ответ нельзя. ----- */
+  function renderReply(box, text) {
+    text.replace(/\r/g, '').split('\n').filter(function (l) {
+      return !/^\s*([-*_]{3,}|\|?[\s:|-]*-{3,}[\s:|-]*)\s*$/.test(l);
+    }).join('\n').replace(/^\s*#{1,6}\s+/gm, '').replace(/^\s*[-*•]\s+/gm, '• ')
+      .replace(/^\s*\|(.*)\|\s*$/gm, function (m, row) { return '• ' + row.split('|').map(function (x) { return x.trim(); }).join(' — '); })
+      .replace(/\n{3,}/g, '\n\n').trim().split('**').forEach(function (part, i, all) {
+        var bold = i % 2 && i < all.length - 1;
+        var el = bold ? document.createElement('strong') : document.createTextNode('');
+        el.textContent = part; box.appendChild(el);
+      });
+  }
+
+  /* ----- Лента сообщений (новое сообщение прокручиваем в видимую часть) ----- */
   function appendMessage(text, who) {
     var box = root.querySelector('[data-pw-messages]');
     if (!box) return;
     var msg = document.createElement('div');
     msg.className = 'pw-chat__msg pw-chat__msg--' + (who === 'user' ? 'user' : 'bot');
-    msg.textContent = text;
+    if (who === 'user') msg.textContent = text; else renderReply(msg, text);
     box.appendChild(msg);
     box.parentNode.scrollTop = box.parentNode.scrollHeight;
   }
-
-  /* ----- История диалога (накапливается, шлётся с каждым запросом) ----- */
-  var history = [];
-  var busy = false;
 
   /* ----- Индикатор набора текста (typing) — без правки CSS -----
      Временный bot-бабл с анимацией точек. Возвращает функцию удаления. */
@@ -204,6 +259,8 @@
      ------------------------------------------------------------------------- */
   function sendToAI(message) {
     if (busy) return;
+    root.classList.add('pw-chat--talk'); // разговор начался: большие ссылки больше не занимают место
+    showOptions([]);
     appendMessage(message, 'user');
     history.push({ role: 'user', content: message });
 
@@ -223,20 +280,23 @@
         var reply = data && data.reply ? data.reply : '';
         removeTyping();
         if (reply) {
-          appendMessage(reply, 'bot');
+          var parts = takeOptions(reply);
+          showOptions(parts.list);
+          appendMessage(parts.text || reply, 'bot');
           history.push({ role: 'assistant', content: reply });
         } else {
-          appendMessage(t('error'), 'bot');
+          throw new Error('empty reply');
         }
       })
       .catch(function () {
         removeTyping();
+        history.pop(); // вопрос без ответа в историю не кладём
+        root.classList.remove('pw-chat--talk'); // снова показываем Telegram и форму
         appendMessage(t('error'), 'bot');
       })
       .then(function () {
         setBusy(false);
-        var input = root.querySelector('[data-pw-input]');
-        if (input) { try { input.focus(); } catch (e) {} }
+        focusInput();
       });
   }
 
@@ -253,6 +313,13 @@
       input.value = '';
       sendToAI(value);
     });
+
+    // На главной форма расчёта прямо на странице: закрываем чат и показываем её
+    if (document.getElementById('calc')) {
+      var calc = root.querySelector('[data-pw-calc]');
+      calc.setAttribute('href', '#calc');
+      calc.addEventListener('click', close);
+    }
 
     // Закрытие по Escape
     document.addEventListener('keydown', function (e) {
