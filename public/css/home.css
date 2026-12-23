@@ -300,6 +300,26 @@ button,input,select,textarea{font:inherit;color:inherit}
 #works{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.works--fan .work{transition:none}}
 
+/* ---------- мышка над карточкой: она плавно увеличивается ----------
+   Только для мышки: на телефоне и при «уменьшить движение» ничего не происходит.
+   Свойства scale/translate отдельны от transform, поэтому раскладка веера не сбивается. */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .row h3,.eq,.step,.ai__q,.logos img,.works:not(.works--fan) .work{transition:scale .35s cubic-bezier(.2,.7,.2,1),translate .35s cubic-bezier(.2,.7,.2,1),color .25s,border-color .25s}
+  .works--fan .work{transition:transform .45s cubic-bezier(.2,.7,.2,1),scale .35s cubic-bezier(.2,.7,.2,1),translate .35s cubic-bezier(.2,.7,.2,1),filter .3s}
+  .work__ph img{transition:scale .5s cubic-bezier(.2,.7,.2,1)}
+  .eq:hover,.works:not(.works--fan) .work:hover{scale:1.06;position:relative;z-index:2}
+  .eq--main:hover{scale:1.025}
+  .works--fan .work:hover{scale:1.05}
+  .works--fan .work:not(.is-top):hover{translate:0 -20px}
+  .works--fan .work:hover::after{content:"";position:absolute;left:0;right:0;top:100%;height:34px} /* карточка приподнялась, а мышка всё ещё «на ней»: без дрожания */
+  .work:hover .work__ph img{scale:1.07}
+  .row h3{transform-origin:0 50%}
+  .row:hover h3{scale:1.08}
+  .step:hover{scale:1.05}
+  .ai__q:hover{scale:1.03}
+  .logos img:hover{scale:1.18}
+}
+
 /* steps */
 .steps{display:grid;grid-template-columns:repeat(4,1fr);counter-reset:s;border-top:1px solid var(--fg)}
 .step{counter-increment:s;padding:22px 24px 0 0;display:flex;flex-direction:column;gap:8px;min-width:0}
