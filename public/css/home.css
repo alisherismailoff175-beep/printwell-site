@@ -91,8 +91,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .story__still,.fin__img{-webkit-mask:var(--fade);mask:var(--fade);-webkit-mask-composite:source-in;mask-composite:intersect;
   --fade:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(transparent,#000 9%,#000 86%,transparent)}
 .story__still{position:relative;width:100%}
-.story__play{position:relative;display:block;margin:8px auto 0;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:var(--btn-r);background:none;font-weight:600;cursor:pointer}
-.story__play:hover{border-color:var(--acc);color:var(--acc)}
+/* тёмный фон самих картинок растворяется в фоне сайта; снизу и по бокам свет гаснет овалом */
+.story__still,.fin__img{mix-blend-mode:lighten}
+.story__still{-webkit-mask:radial-gradient(50% 50% at 50% 52%,#000 55%,transparent);mask:radial-gradient(50% 50% at 50% 52%,#000 55%,transparent)}
 .rail,.caps,.story__hint,.scene{display:none}
 
 /* --- режим прокрутки --- */

@@ -231,17 +231,8 @@
              (nav.connection && nav.connection.saveData));
   var forced = params.get('story');
   var able = !!(gsap && ST && box3d && window.WebGL2RenderingContext);
-  var play = document.getElementById('story-play');
   var live = able && forced !== 'static' && (forced === 'live' || (!reduce && !weak));
   if (live) startScene();
-  else if (able) {
-    // Картинка вместо анимации, но посетитель может включить её сам.
-    play.hidden = false;
-    play.addEventListener('click', function () {
-      play.hidden = true;
-      if (startScene()) window.scrollTo(0, 0);
-    });
-  }
   // Второй 3D-холст готовим, только когда посетитель подходит к блоку «Отделка».
   if (live && window.IntersectionObserver) {
     var near = new IntersectionObserver(function (es) {
