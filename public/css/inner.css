@@ -83,7 +83,7 @@
 .req-field--full,.req-submit{grid-column:1/-1}
 .req-label{font-size:15px;font-weight:600}
 .req-label__req{color:var(--acc)}
-.req-input,.req-select,.req-textarea{width:100%;min-height:52px;padding:12px 14px;border:1px solid rgba(241,236,223,.3);border-radius:2px;background:var(--bg);font-size:17px}
+.req-input,.req-select,.req-textarea{width:100%;min-height:52px;padding:12px 14px;border:1px solid rgba(190,205,255,.32);border-radius:2px;background:var(--bg);font-size:17px}
 .req-input:focus,.req-select:focus,.req-textarea:focus{outline:2px solid var(--acc);outline-offset:0;border-color:transparent}
 .req-textarea{resize:vertical}
 .req-submit:disabled{opacity:.6;cursor:default}

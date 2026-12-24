@@ -1,7 +1,7 @@
 /* =========================================================================
    PrintWell — плавающий AI-чат виджет
-   Бренд: синий #2B2BB5, оранжевый #E87E18 (акцент), золото #e3c47a (акцент),
-   тёмная тема окна #0c0d1a. Самодостаточный модуль, не зависит от Tailwind.
+   Бренд: синий #3d6bff, оранжевый #ff5a1f (кнопки) и #ff8a4f (текст и рамки),
+   тёмная тема окна #080c1f. Самодостаточный модуль, не зависит от Tailwind.
    ========================================================================= */
 
 .pw-chat,
@@ -23,24 +23,24 @@
   height: 60px;
   border: none;
   border-radius: 50%;
-  background: #e3c47a;
-  color: #1b1608;
+  background: #ff5a1f;
+  color: #140500;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 24px rgba(227, 196, 122, 0.45);
+  box-shadow: 0 8px 24px rgba(255, 90, 31, 0.45);
   transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
   animation: pw-chat-pulse 2.4s ease-in-out infinite;
 }
 
 .pw-chat__fab:hover {
-  background: #f4dd9c;
+  background: #ff7a3d;
   transform: translateY(-2px);
 }
 
 .pw-chat__fab:focus-visible {
-  outline: 3px solid #e3c47a;
+  outline: 3px solid #ff8a4f;
   outline-offset: 2px;
 }
 
@@ -53,13 +53,13 @@
 /* Лёгкая пульсация */
 @keyframes pw-chat-pulse {
   0% {
-    box-shadow: 0 8px 24px rgba(227, 196, 122, 0.45), 0 0 0 0 rgba(227, 196, 122, 0.45);
+    box-shadow: 0 8px 24px rgba(255, 90, 31, 0.45), 0 0 0 0 rgba(255, 90, 31, 0.45);
   }
   70% {
-    box-shadow: 0 8px 24px rgba(227, 196, 122, 0.45), 0 0 0 16px rgba(227, 196, 122, 0);
+    box-shadow: 0 8px 24px rgba(255, 90, 31, 0.45), 0 0 0 16px rgba(255, 90, 31, 0);
   }
   100% {
-    box-shadow: 0 8px 24px rgba(227, 196, 122, 0.45), 0 0 0 0 rgba(227, 196, 122, 0);
+    box-shadow: 0 8px 24px rgba(255, 90, 31, 0.45), 0 0 0 0 rgba(255, 90, 31, 0);
   }
 }
 
@@ -80,7 +80,7 @@
   max-height: calc(100vh - 48px);
   display: none;
   flex-direction: column;
-  background: #0c0d1a;
+  background: #080c1f;
   color: #f2f2f2;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 18px;
@@ -110,7 +110,7 @@
   align-items: center;
   gap: 10px;
   padding: 14px 16px;
-  background: #12142a;
+  background: #0d1434;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -159,7 +159,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #e3c47a;
+  background: #3fcf8e;
   display: inline-block;
 }
 
@@ -210,7 +210,7 @@
 
 .pw-chat__msg--bot {
   align-self: flex-start;
-  background: #171a33;
+  background: #121b45;
   border: 1px solid rgba(255, 255, 255, 0.06);
   color: #f2f2f2;
   border-bottom-left-radius: 4px;
@@ -218,8 +218,8 @@
 
 .pw-chat__msg--user {
   align-self: flex-end;
-  background: #e3c47a;
-  color: #1b1608;
+  background: #ff5a1f;
+  color: #140500;
   border-bottom-right-radius: 4px;
 }
 
@@ -237,7 +237,7 @@
   gap: 9px;
   padding: 11px 13px;
   border-radius: 12px;
-  background: #171a33;
+  background: #121b45;
   border: 1px solid rgba(255, 255, 255, 0.1);
   color: #f2f2f2;
   font-size: 16px;
@@ -248,8 +248,8 @@
 }
 
 .pw-chat__quick-btn:hover {
-  background: #1f2344;
-  border-color: #e3c47a;
+  background: #1a2660;
+  border-color: #ff8a4f;
   transform: translateX(2px);
 }
 
@@ -257,7 +257,7 @@
   width: 17px;
   height: 17px;
   flex: 0 0 auto;
-  color: #e3c47a;
+  color: #ff8a4f;
 }
 
 /* ===== Готовые варианты ответа ===== */
@@ -266,15 +266,15 @@
 .pw-chat__option {
   min-height: 44px;
   padding: 8px 16px;
-  border: 1px solid #e3c47a;
+  border: 1px solid #ff8a4f;
   border-radius: 22px;
   background: none;
-  color: #e3c47a;
+  color: #ff8a4f;
   font: 600 16px/1.25 'Golos Text', system-ui, sans-serif;
   text-align: left;
   cursor: pointer;
 }
-.pw-chat__option:hover { background: #e3c47a; color: #1b1608; }
+.pw-chat__option:hover { background: #ff5a1f; color: #140500; }
 .pw-chat--talk .pw-chat__quick { display: none; }
 .pw-chat__send:disabled { opacity: .5; }
 
@@ -285,7 +285,7 @@
   gap: 8px;
   padding: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: #12142a;
+  background: #0d1434;
 }
 
 .pw-chat__input {
@@ -295,7 +295,7 @@
   padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #0c0d1a;
+  background: #080c1f;
   color: #f2f2f2;
   font-size: 16px;
   font-family: inherit;
@@ -307,7 +307,7 @@
 }
 
 .pw-chat__input:focus {
-  border-color: #e3c47a;
+  border-color: #ff8a4f;
 }
 
 .pw-chat__send {
@@ -318,8 +318,8 @@
   font: 700 16px/1 'Golos Text', system-ui, sans-serif;
   border: none;
   border-radius: 10px;
-  background: #e3c47a;
-  color: #1b1608;
+  background: #ff5a1f;
+  color: #140500;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -328,7 +328,7 @@
 }
 
 .pw-chat__send:hover {
-  background: #f4dd9c;
+  background: #ff7a3d;
 }
 
 .pw-chat__send svg {
