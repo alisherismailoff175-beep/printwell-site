@@ -159,22 +159,25 @@
     function tick() {
       if (!seen) { busy = false; return; }
       var t = (performance.now() - t0) / 1000;
-      var g = aim || { l: Math.sin(t * 0.7) * 0.75, t: Math.sin(t * 0.7 + 0.6) * 0.55 }; // сам покачивается, пока не трогают
+      var g = aim || (reduce ? { l: 0.3, t: 0.2 } : { l: Math.sin(t * 0.7) * 0.75, t: Math.sin(t * 0.7 + 0.6) * 0.55 }); // сам покачивается, пока не трогают; при «уменьшить движение» стоит
+      if (reduce && Math.abs(g.l - pos.l) + Math.abs(g.t - pos.t) < 0.004) { busy = false; bd.rest(); return; }
       pos.l += (g.l - pos.l) * 0.09; pos.t += (g.t - pos.t) * 0.09;
       bd.move();
       requestAnimationFrame(tick);
     }
+    function wake() { if (seen && !busy) { busy = true; tick(); } }
     bd.box.ready.then(function () {
       finDraw = function () { if (!busy) bd.rest(); };
       bd.rest(); finFig.classList.add('is-3d');
       document.getElementById('finish').classList.add('fin--live');
-      new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; if (seen && !busy) { busy = true; tick(); } }).observe(finCanvas);
+      new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; wake(); }).observe(finCanvas);
     }, function () {});
     var follow = function (e) {
       var r = finCanvas.getBoundingClientRect(), x = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1));
       aim = { l: x, t: x };
+      wake();
     };
-    var free = function () { aim = null; };
+    var free = function () { aim = null; wake(); };
     finCanvas.addEventListener('pointermove', follow); finCanvas.addEventListener('pointerdown', follow);
     finCanvas.addEventListener('pointerleave', free); finCanvas.addEventListener('pointercancel', free);
     finCanvas.addEventListener('webglcontextlost', function () { seen = false; finFig.classList.remove('is-3d'); });
@@ -234,7 +237,8 @@
   var live = able && forced !== 'static' && (forced === 'live' || (!reduce && !weak));
   if (live) startScene();
   // Второй 3D-холст готовим, только когда посетитель подходит к блоку «Отделка».
-  if (live && window.IntersectionObserver) {
+  // Его двигает сам посетитель, поэтому он работает и при «уменьшить движение».
+  if (able && !weak && forced !== 'static' && window.IntersectionObserver) {
     var near = new IntersectionObserver(function (es) {
       if (es.some(function (e) { return e.isIntersecting; })) { near.disconnect(); startFinish(); }
     }, { rootMargin: '60% 0px' });
