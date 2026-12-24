@@ -321,6 +321,11 @@
   tl.to(head, { p: 1, duration: 1, ease: 'none' }).to({}, { duration: 0.06 });
   sync();
 
+  // Подсказка похожа на кнопку, поэтому и работает как кнопка: прокручивает к началу печати.
+  document.getElementById('story-hint').addEventListener('click', function () {
+    window.scrollBy({ top: window.innerHeight * 1.2, behavior: 'smooth' });
+  });
+
   // Высота страницы меняется после загрузки шрифтов/картинок и при смене языка.
   window.addEventListener('load', function () { ST.refresh(); });
   if (window.MutationObserver) {
